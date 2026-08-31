@@ -17,6 +17,7 @@ body,
 }
 
 #game-board {
+    pointer-events: none;
     border-radius: 100px;
     display: grid;
     grid-template-columns: repeat(20, 20px);
@@ -85,6 +86,11 @@ body,
 .food {
     background-color: #dedede;
     border: #999 5px solid;
+}
+
+.bonus-food {
+    background-color: #f5f5f5;
+    border: #595f43 5px double;
 }
 
 #logo {

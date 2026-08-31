@@ -7,6 +7,9 @@ const highScoreElement = document.querySelector('#highScore')
 const gridSize = 20
 let snake = [{ x: 10, y: 10 }]
 let food = generateFood()
+let bonusFood = null
+let foodsEaten = 0
+let currentScore = 0
 let direction = 'right'
 let nextDirection = 'right'
 let gameInterval;
@@ -19,7 +22,8 @@ highScoreElement.textContent = highScore.toString().padStart(3, '0');
 function draw() {
     board.innerHTML = '';
     drawSnake();
-    drawfood();
+    drawFood()
+    drawBonusFood()
     updateScore();
 }
 
@@ -42,18 +46,41 @@ function setPosition(element, position) {
     element.style.gridRow = position.y
 }
 
-function drawfood() {
-    if(gameStarted) {
+function drawFood() {
+    if(!gameStarted) return
+
         const foodElement = createGameElement('div', 'food');
         setPosition(foodElement, food);
         board.appendChild(foodElement);
-    }
+}
+
+function drawBonusFood() {
+    if(!gameStarted || !bonusFood) return
+    const bonusElement = createGameElement('div', 'bonus-food')
+    setPosition(bonusElement, bonusFood)
+    board.appendChild(bonusElement)
 }
 
 function generateFood() {
     const x = Math.floor(Math.random() * gridSize) + 1
     const y = Math.floor(Math.random() * gridSize) + 1
     return { x, y }
+}
+
+function samePosition(first, second) {
+    return first.x === second.x && first.y === second.y
+}
+
+function generateBonusFood() {
+    let position = generateFood()
+    while(samePosition(position, food)) {
+        position = generateFood()
+    }
+    return position
+}
+
+function shouldSpawnBonus() {
+    return foodsEaten > 0 && foodsEaten % 5 === 0 && !bonusFood
 }
 
 function move() {
@@ -80,21 +107,28 @@ function move() {
     }
 
     snake.unshift(head)
-    if(head.x === food.x && head.y === food.y) {
-        food = generateFood();
-        increaseSpeed();
-        clearInterval(gameInterval);
 
-        gameInterval = setInterval(() => {
-            move()
-            checkCollision()
-            draw()
-        }, gameSpeed);
+    const ateFood = samePosition(head, food)
+    const ateBonus = bonusFood && samePosition(head, bonusFood)
+
+    if(ateFood) {
+        currentScore += 1
+        foodsEaten += 1
+        food = generateFood()
+
+        if(shouldSpawnBonus()) bonusFood = generateBonusFood()
+
+        increaseSpeed()
+        restartGameLoop()
+    }
+    else if(ateBonus) {
+        currentScore += 3
+        bonusFood = null
+    }
+    else {
+        snake.pop()
     }
 
-    else{
-        snake.pop();
-    }
 }
 
 function startGame() {
@@ -105,6 +139,11 @@ function startGame() {
     gameOver = false
     instructionText.style.display = 'none'
     logo.style.display = 'none'
+    restartGameLoop()
+}
+
+function restartGameLoop() {
+    clearInterval(gameInterval)
     gameInterval = setInterval(() => {
         move()
         checkCollision()
@@ -170,5 +209,54 @@ function increaseSpeed() {
     }
     else if(gameSpeed > 25) {
         gameSpeed -= 1;
+    }
+}
+
+function checkCollision() {
+    const head = snake[0];
+
+    if(head.x < 1 || head.x > gridSize || head.y < 1 || head.y > gridSize) {
+        resetGame();
+    }
+
+    for(let i = 1; i < snake.length; i++) {
+        if(head.x === snake[i].x && head.y === snake[i].y) {
+            resetGame();
+        }
+    }
+}
+
+function resetGame() {
+    updateHighScore()
+    stopGame()
+
+    snake = [{ x: 10, y: 10 }]
+    food = generateFood()
+    bonusFood = null
+    foodsEaten = 0
+    currentScore = 0
+    direction = 'right'
+    gameSpeed = 200
+    gameOver = true
+    updateScore()
+}
+
+function updateScore() {
+    score.textContent = currentScore.toString().padStart(3, '0')
+}
+
+function stopGame() {
+    clearInterval(gameInterval)
+    gameStarted = false
+    instructionText.textContent = 'Press Enter To Restart The Game'
+    instructionText.style.display = 'block'
+    logo.style.display = 'block'
+}
+
+function updateHighScore() {
+    if(currentScore > highScore) {
+        highScore = currentScore
+        localStorage.setItem('gameHighScore', highScore)
+        highScoreElement.textContent = highScore.toString().padStart(3, '0')
     }
 }
