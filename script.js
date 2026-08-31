@@ -17,6 +17,26 @@ const bonusPoints = 3
 const bonusFrequency = 5
 const normalFoodPoints = 1
 
+const directionKeys = {
+    arrowup: 'up',
+    w: 'up',
+    arrowdown: 'down',
+    s: 'down',
+    arrowleft: 'left',
+    a: 'left',
+    arrowright: 'right',
+    d: 'right'
+}
+
+const oppositeDirection = {
+    up: 'down',
+    down: 'up',
+    left: 'right',
+    right: 'left'
+}
+
+food = generateFood()
+
 let direction = 'right'
 let nextDirection = 'right'
 let gameInterval;
@@ -68,22 +88,38 @@ function drawBonusFood() {
     board.appendChild(bonusElement)
 }
 
-function generateFood() {
-    const x = Math.floor(Math.random() * gridSize) + 1
-    const y = Math.floor(Math.random() * gridSize) + 1
-    return { x, y }
+function randomGridPosition() {
+    return {
+        x: Math.floor(Math.random() * gridSize) + 1,
+        y: Math.floor(Math.random() * gridSize) + 1
+    }
 }
 
 function samePosition(first, second) {
     return first.x === second.x && first.y === second.y
 }
 
-function generateBonusFood() {
-    let position = generateFood()
-    while(samePosition(position, food)) {
-        position = generateFood()
+function isOnSnake(position) {
+    return snake.some((segment) => samePosition(segment, position))
+}
+
+function findFreePosition(excluded = []) {
+    let position = randomGridPosition()
+    let attempts = 0
+
+    while ((isOnSnake(position) || excluded.some((item) => item && samePosition(item, position))) && attempts < 500) {
+        position = randomGridPosition()
+        attempts += 1
     }
     return position
+}
+
+function generateFood() {
+    return findFreePosition([bonusFood])
+}
+
+function generateBonusFood() {
+    return findFreePosition([food])
 }
 
 function shouldSpawnBonus() {
@@ -91,6 +127,7 @@ function shouldSpawnBonus() {
 }
 
 function spawnBonusFood() {
+
     clearBonusFood()
     bonusFood = generateBonusFood()
     bonusTimer = setTimeout(() => {
@@ -108,7 +145,7 @@ function clearBonusFood() {
 
 function move() {
     direction = nextDirection
-    const head = { ...snake[0] };
+    const head = { ...snake[0] }
 
     if(direction === 'up') head.y--
     if(direction === 'down') head.y++
@@ -146,6 +183,7 @@ function startGame() {
 
     gameStarted = true
     gameOver = false
+    instructionText.textContent = 'Press Enter To Start The Game'
     instructionText.style.display = 'none'
     logo.style.display = 'none'
     restartGameLoop()
@@ -179,28 +217,9 @@ function keyPressListener(event) {
         return
     }
 
-    switch(key) {
-
-        case 'arrowup':
-        case 'w':
-            if(direction !== 'down') nextDirection = 'up'
-        break
-
-        case 'arrowdown':
-        case 's':
-            if(direction !== 'up') nextDirection = 'down'
-        break
-
-        case 'arrowleft':
-        case 'a':
-            if(direction !== 'right') nextDirection = 'left'
-        break
-
-        case 'arrowright':
-        case 'd':
-            if(direction !== 'left') nextDirection = 'right'
-        break
-    }
+    const requestedDirection = directionKeys[key]
+    if (!requestedDirection) return
+    if(oppositeDirection[requestedDirection] === direction) return nextDirection = requestedDirection
 }
 
 document.addEventListener('keydown', keyPressListener)
@@ -223,16 +242,13 @@ function increaseSpeed() {
 
 function checkCollision() {
     const head = snake[0];
+    const hitWall = head.x < 1 || head.x > gridSize || head.y < 1 || head.y > gridSize
+    const hitSelf = snake.slice(1).some((segment) => samePosition(head, segment))
 
-    if(head.x < 1 || head.x > gridSize || head.y < 1 || head.y > gridSize) {
-        resetGame();
-    }
+    if(!hitWall && !hitSelf) return false
+    resetGame()
 
-    for(let i = 1; i < snake.length; i++) {
-        if(head.x === snake[i].x && head.y === snake[i].y) {
-            resetGame();
-        }
-    }
+    return true
 }
 
 function resetGame() {
@@ -241,6 +257,7 @@ function resetGame() {
 
     snake = [{ x: 10, y: 10 }]
     food = generateFood()
+
     clearBonusFood()
     foodsEaten = 0
     currentScore = 0
