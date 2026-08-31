@@ -6,7 +6,7 @@ const highScoreElement = document.querySelector('#highScore')
 
 const gridSize = 20
 let snake = [{ x: 10, y: 10 }]
-let food = generateFood()
+let food = null
 let bonusFood = null
 let foodsEaten = 0
 let currentScore = 0
@@ -219,7 +219,8 @@ function keyPressListener(event) {
 
     const requestedDirection = directionKeys[key]
     if (!requestedDirection) return
-    if(oppositeDirection[requestedDirection] === direction) return nextDirection = requestedDirection
+    if (oppositeDirection[requestedDirection] === direction) return;
+    nextDirection = requestedDirection
 }
 
 document.addEventListener('keydown', keyPressListener)
