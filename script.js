@@ -10,6 +10,13 @@ let food = generateFood()
 let bonusFood = null
 let foodsEaten = 0
 let currentScore = 0
+
+let bonusTimer = null
+const bonusDuration = 5000
+const bonusPoints = 3
+const bonusFrequency = 5
+const normalFoodPoints = 1
+
 let direction = 'right'
 let nextDirection = 'right'
 let gameInterval;
@@ -80,31 +87,33 @@ function generateBonusFood() {
 }
 
 function shouldSpawnBonus() {
-    return foodsEaten > 0 && foodsEaten % 5 === 0 && !bonusFood
+    return foodsEaten > 0 && foodsEaten % bonusFrequency === 0 && !bonusFood
+}
+
+function spawnBonusFood() {
+    clearBonusFood()
+    bonusFood = generateBonusFood()
+    bonusTimer = setTimeout(() => {
+        bonusFood = null
+        bonusTimer = null
+        draw()
+    }, bonusDuration)
+}
+
+function clearBonusFood() {
+    if(bonusTimer) clearTimeout(bonusTimer)
+    bonusTimer = null
+    bonusFood = null
 }
 
 function move() {
     direction = nextDirection
     const head = { ...snake[0] };
 
-    switch(direction) {
-        case 'up': 
-        head.y--;
-        break;
-
-        case 'down':
-        head.y++;
-        break;
-
-        case 'left':
-        head.x--;
-        break;
-
-        case 'right':
-        head.x++;
-        break;
-
-    }
+    if(direction === 'up') head.y--
+    if(direction === 'down') head.y++
+    if(direction === 'left') head.x--
+    if(direction === 'right') head.x++
 
     snake.unshift(head)
 
@@ -112,18 +121,18 @@ function move() {
     const ateBonus = bonusFood && samePosition(head, bonusFood)
 
     if(ateFood) {
-        currentScore += 1
+        currentScore += normalFoodPoints
         foodsEaten += 1
         food = generateFood()
 
-        if(shouldSpawnBonus()) bonusFood = generateBonusFood()
+        if(shouldSpawnBonus()) spawnBonusFood()
 
         increaseSpeed()
         restartGameLoop()
     }
     else if(ateBonus) {
-        currentScore += 3
-        bonusFood = null
+        currentScore += bonusPoints
+        clearBonusFood()
     }
     else {
         snake.pop()
@@ -144,11 +153,13 @@ function startGame() {
 
 function restartGameLoop() {
     clearInterval(gameInterval)
-    gameInterval = setInterval(() => {
-        move()
-        checkCollision()
-        draw()
-    }, gameSpeed)
+    gameInterval = setInterval(gameTick, gameSpeed)
+}
+
+function gameTick() {
+    move()
+    checkCollision()
+    if(gameStarted) draw()
 }
 
 function keyPressListener(event) {
@@ -196,8 +207,6 @@ document.addEventListener('keydown', keyPressListener)
 
 function increaseSpeed() {
 
-    console.log(gameSpeed)
-
     if(gameSpeed > 150) {
         gameSpeed -= 5;
     }
@@ -232,10 +241,11 @@ function resetGame() {
 
     snake = [{ x: 10, y: 10 }]
     food = generateFood()
-    bonusFood = null
+    clearBonusFood()
     foodsEaten = 0
     currentScore = 0
     direction = 'right'
+    nextDirection = 'right'
     gameSpeed = 200
     gameOver = true
     updateScore()
@@ -247,6 +257,7 @@ function updateScore() {
 
 function stopGame() {
     clearInterval(gameInterval)
+    clearBonusFood()
     gameStarted = false
     instructionText.textContent = 'Press Enter To Restart The Game'
     instructionText.style.display = 'block'
