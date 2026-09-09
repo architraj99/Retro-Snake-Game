@@ -5,6 +5,12 @@ A simple  Snake Game made with HTML, CSS and JavaScript.... which is KEYBOARD ON
 Eat YUMMY FOOD....  grow your snake and try to beat your high score..... 
 The game gets faster as your score increases.......
 
+
+## ai usage
+
+i didnt use ai for it, this is very normal game.
+
+
 ## Features
 
 - THIS GAME IS SPECIFICALLY PLAYED THROUGH KEYBOARD ONLY
